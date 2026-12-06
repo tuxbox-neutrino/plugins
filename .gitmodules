@@ -55,3 +55,6 @@
 [submodule "FritzInfoMonitor"]
 	path = FritzInfoMonitor
 	url = ../FritzInfoMonitor.git
+[submodule "satfind"]
+	path = satfind
+	url = ../plugin-satfind.git
