@@ -58,3 +58,6 @@
 [submodule "satfind"]
 	path = satfind
 	url = ../plugin-satfind.git
+[submodule "python-apitest"]
+	path = python-apitest
+	url = ../plugin-python-apitest.git
