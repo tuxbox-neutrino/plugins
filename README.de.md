@@ -9,9 +9,10 @@ Superprojekt-Commits ist also ein bekannt guter Schnappschuss aller
 Plugins zusammen. Ein *Pin* ist der Commit, auf den ein Submodul-Eintrag
 zeigt; Git nennt diesen Eintrag *Gitlink*.
 
-**In einem Satz:** Du änderst ein Plugin in seinem eigenen Repository,
-pushst es dort, und der Pin hier zieht innerhalb einer Stunde von allein
-nach.
+**In einem Satz:** Du änderst ein Plugin in seinem eigenen Repository
+und pushst es dort; der Pin hier zieht von allein nach, oft erst Stunden
+später, oder sofort, wenn du den Workflow selbst startest; solange
+GitHub den Workflow abgeschaltet hat, geschieht beides nicht.
 
 ## Inhalt
 
@@ -38,8 +39,11 @@ git clone --recursive https://github.com/tuxbox-neutrino/plugins.git
 ## Etwas in einem Plugin ändern
 
 Der Alltagsfall. Du arbeitest im Checkout des Submoduls, committest und
-pushst dort. Der Pin hier zieht innerhalb einer Stunde von allein nach —
-die zweite Hälfte unten ist optional und lässt ihn nur sofort landen:
+pushst dort. Der Pin hier zieht von allein nach, das kann aber Stunden
+dauern und passiert nicht, solange GitHub den Workflow abgeschaltet hat
+(siehe [Was von allein passiert](#was-von-allein-passiert)). Die zweite
+Hälfte unten lässt den Pin sofort landen; solange der Workflow
+eingeschaltet ist, ist sie optional:
 
 ```bash
 cd plugins                          # der Superprojekt-Klon von oben
@@ -48,7 +52,7 @@ git switch master && git pull       # ein frischer Klon lässt es losgelöst auf
 $EDITOR plugins/webtv/<script>.lua  # nochmal "plugins": das Unterverzeichnis der Skripte
 git add . && git commit -m "fix (<script>): ..." && git push
 
-cd ..                               # zurück im Superprojekt — ab hier optional
+cd ..                               # zurück im Superprojekt — optional, siehe oben
 git diff --submodule=log            # die Plugin-Commits, über die der Pin springt
 git add scripts-lua
 git commit -m "update superproject: sample fix"
@@ -89,20 +93,33 @@ Workflows tragen das:
    eingebunden) ist selbst ein Superprojekt für die herausgelösten
    Lua-Plugins (`plugins/logoupdater`, `plugins/neutrino-mediathek`,
    `plugins/stb_startup`, `plugins/webmin-setup`). Sein Workflow
-   `update-submodule-pins.yml` läuft **jede Stunde um :17** und setzt jeden
-   dieser Gitlinks auf die Spitze des Plugin-Branches.
-2. **Dieses Repository** lässt denselben Workflow **jede Stunde um :47**
-   laufen und bewegt jeden Gitlink hier, `scripts-lua` eingeschlossen.
+   `update-submodule-pins.yml` ist für **jede Stunde um :17** geplant
+   und setzt jeden dieser Gitlinks auf die Spitze des Plugin-Branches.
+2. **Dieses Repository** hat denselben Workflow, geplant für **jede
+   Stunde um :47**; er bewegt jeden Gitlink hier, `scripts-lua`
+   eingeschlossen.
 
-Der Versatz um eine halbe Stunde ist Absicht: ein Fix, der um 09:00 in ein
-Lua-Plugin gepusht wird, ist um 09:17 in `plugin-scripts-lua` und um 09:47
-hier (GitHub startet geplante Läufe oft ein paar Minuten verspätet), ohne
-auf eine zweite volle Runde zu warten. **Auf einen Push
-reagiert nichts** — beide Workflows sind Timer, ein Pin ist also
-schlimmstenfalls nach etwa anderthalb Stunden aktuell. Deshalb stört es
-auch nicht, dass ein Push des Workflows selbst keinen weiteren Workflow
-anstößt: GitHub kettet Workflows nicht an Pushes mit dem eingebauten
-Token, und die Timer brauchen das nicht.
+Der Versatz um eine halbe Stunde ist Absicht: Ein Fix, den ein Lauf nach
+`plugin-scripts-lua` bringt, kann mit dem nächsten Lauf hier ankommen,
+ohne auf eine zweite volle Runde zu warten. **Auf einen Push reagiert
+nichts** — beide Workflows sind Timer. Deshalb stört es auch nicht, dass
+ein Push des Workflows selbst keinen weiteren Workflow anstößt: GitHub
+kettet Workflows nicht an Pushes mit dem eingebauten Token, und die
+Timer brauchen das nicht.
+
+Verlass dich aber nicht auf den Stundentakt. In den Wochen vor ihren
+letzten geplanten Läufen im November 2026 hat GitHub die beiden
+Workflows nur alle paar Stunden gestartet, mit bis zu elf Stunden
+zwischen zwei Läufen. Und wenn ein öffentliches Repository 60 Tage lang
+keine Aktivität hatte, schaltet GitHub dessen geplante Workflows ab.
+Das ist in beiden Repositorys passiert: Die letzten geplanten Läufe
+waren am 11. November 2026 in `plugin-scripts-lua` und am 21. November
+2026 hier, und die Workflows liefen erst wieder, nachdem sie im
+Dezember jemand von Hand eingeschaltet hatte. Ein Pin kann deshalb
+Stunden hinterherhinken oder stehen bleiben, bis jemand den Workflow
+wieder einschaltet.
+[Sofort statt warten](#sofort-statt-warten) zeigt, wie du einen
+Workflow startest und wieder einschaltest.
 
 Der Workflow committet als `GitHub Actions <actions@github.com>`, mit
 derselben Identität wie die übrigen Tuxbox-Workflows, und sagt, was sich
@@ -128,6 +145,20 @@ gh workflow run update-submodule-pins.yml -R tuxbox-neutrino/plugins --ref maste
 Bei einem Lua-Plugin, das beide Ebenen durchläuft, erst den ersten
 Befehl, auf das Ende des Laufs warten, dann den zweiten. `gh run list -R
 tuxbox-neutrino/plugins` zeigt den Lauf und sein Ergebnis.
+
+Startet der Workflow nicht, hat GitHub ihn vielleicht abgeschaltet. Der
+erste Befehl zeigt seinen Zustand, `active` oder `disabled_inactivity`,
+der zweite schaltet ihn ein:
+
+```bash
+gh workflow list -a -R tuxbox-neutrino/plugins
+gh workflow enable update-submodule-pins.yml -R tuxbox-neutrino/plugins
+```
+
+Danach startest du den Workflow wie oben. Für die Lua-Skripte setzt du
+`tuxbox-neutrino/plugin-scripts-lua` an die Stelle von
+`tuxbox-neutrino/plugins`. Die 60-Tage-Regel beschreibt GitHub unter
+[Deaktivieren und Aktivieren eines Workflows](https://docs.github.com/de/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows).
 
 ## Commit-Subjects
 

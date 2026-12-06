@@ -8,8 +8,10 @@ almost exclusively pin bumps, so the tree of a superproject commit is a
 known-good snapshot of all plugins together. A *pin* is the commit a
 submodule entry points at; git calls that entry a *gitlink*.
 
-**In one sentence:** change a plugin in its own repository, push it
-there, and the pin here follows within the hour on its own.
+**In one sentence:** change a plugin in its own repository and push it
+there; the pin here follows on its own, often only hours later, or at
+once when you start the workflow yourself; neither happens while GitHub
+has the workflow switched off.
 
 ## Contents
 
@@ -36,8 +38,11 @@ git clone --recursive https://github.com/tuxbox-neutrino/plugins.git
 ## Change something in a plugin
 
 The everyday case. Work inside the submodule's checkout, commit and push
-there. The pin here follows on its own within the hour — the second half
-below is optional and only makes it land at once:
+there. The pin here follows on its own, though that can take hours and
+does not happen while GitHub has the workflow switched off (see
+[What happens on its own](#what-happens-on-its-own)). The second half
+below makes the pin land at once; while the workflow is switched on, it
+is optional:
 
 ```bash
 cd plugins                          # the superproject clone from above
@@ -46,7 +51,7 @@ git switch master && git pull       # a fresh clone leaves it detached on the pi
 $EDITOR plugins/webtv/<script>.lua  # "plugins" again: the scripts' own subdirectory
 git add . && git commit -m "fix (<script>): ..." && git push
 
-cd ..                               # back in the superproject — optional from here
+cd ..                               # back in the superproject — optional, see above
 git diff --submodule=log            # the plugin commits the pin will move over
 git add scripts-lua
 git commit -m "update superproject: sample fix"
@@ -86,19 +91,31 @@ carry it:
    is itself a superproject for the extracted Lua plugins
    (`plugins/logoupdater`, `plugins/neutrino-mediathek`,
    `plugins/stb_startup`, `plugins/webmin-setup`). Its workflow
-   `update-submodule-pins.yml` runs **every hour at :17** and moves each of
-   those gitlinks to the tip of the plugin's branch.
-2. **This repository** runs the same workflow **every hour at :47** and
-   moves every gitlink here, `scripts-lua` among them.
+   `update-submodule-pins.yml` is scheduled **every hour at :17** and
+   moves each of those gitlinks to the tip of the plugin's branch.
+2. **This repository** has the same workflow, scheduled **every hour at
+   :47**; it moves every gitlink here, `scripts-lua` among them.
 
-The half-hour offset is deliberate: a fix pushed to a Lua plugin at 09:00
-is in `plugin-scripts-lua` by 09:17 and here by 09:47 (GitHub often
-starts a scheduled run a few minutes late), without waiting for a second
-full cycle. **Nothing triggers on push** — both workflows are
-timers, so a pin is current within about an hour and a half at worst.
-That is also why a push made by the workflow itself starts no further
-workflow: GitHub does not chain workflows off pushes made with the
-built-in token, and the timers do not need it to.
+The half-hour offset is deliberate: a fix that one run brings into
+`plugin-scripts-lua` can reach this repository with the next run here,
+without waiting for a second full cycle. **Nothing triggers on push** —
+both workflows are timers. That is also why it does not matter that a
+push made by the workflow itself starts no further workflow: GitHub
+does not chain workflows off pushes made with the built-in token, and
+the timers do not need it to.
+
+Do not count on the hourly schedule, though. In the weeks before their
+last scheduled runs in November 2026, GitHub started the two workflows
+only every few hours, with up to eleven hours between two runs. And
+when a public repository has had no activity for 60 days, GitHub
+switches its scheduled workflows off. That happened in both
+repositories: the last scheduled runs were on 11 November 2026 in
+`plugin-scripts-lua` and on 21 November 2026 here, and the workflows
+ran again only after they were switched on by hand in December. A pin
+can therefore be hours behind, or stay behind until somebody switches
+the workflow on again.
+[Make it happen now](#make-it-happen-now) shows how to start a workflow
+and how to switch it on again.
 
 The workflow commits as `GitHub Actions <actions@github.com>`, the same
 identity the other Tuxbox workflows use, and says what moved: with one
@@ -123,6 +140,20 @@ gh workflow run update-submodule-pins.yml -R tuxbox-neutrino/plugins --ref maste
 For a Lua plugin, which passes both levels, run the first, wait for it
 to finish, then the second. `gh run list -R tuxbox-neutrino/plugins`
 shows the run and its result.
+
+If the workflow does not start, GitHub may have switched it off. The
+first command shows its state, `active` or `disabled_inactivity`, the
+second switches it on:
+
+```bash
+gh workflow list -a -R tuxbox-neutrino/plugins
+gh workflow enable update-submodule-pins.yml -R tuxbox-neutrino/plugins
+```
+
+Then start the workflow as above. For the Lua scripts, put
+`tuxbox-neutrino/plugin-scripts-lua` in place of
+`tuxbox-neutrino/plugins`. GitHub describes the 60-day rule under
+[Disabling and enabling a workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows).
 
 ## Commit subjects
 
